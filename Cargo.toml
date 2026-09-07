@@ -1,7 +1,8 @@
 [package]
 name = "lightweight-simd"
 version = "0.1.0"
-edition = "2024"
+edition = "2021"
+rust-version = "1.82"
 license = "Apache-2.0"
 description = "Lightweight generic fixed-array vector types relying on compiler auto-vectorization"
 repository = "https://github.com/ajz34/lightweight-simd-rs"

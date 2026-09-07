@@ -202,15 +202,19 @@ unsafe fn gemm_block(a: &[f64], b_packed: &[f64], c: *mut f64, rb: usize, cb: us
         // at the same point of the nest, so L3 serves the concurrent
         // readers.
         let panel = &b_packed[(pci * (N / NC) + cb) * KC * NC..][..KC * NC];
-        // `as_chunks` (lengths are exact multiples) hands the micro-panels
-        // to the kernel as fixed-size arrays.
-        for (jp, b_mp) in panel.as_chunks::<{ KC * NR }>().0.iter().enumerate() {
-            for (ip, a_mp) in a_pack.as_chunks::<{ MR * KC }>().0.iter().enumerate() {
+        // `chunks_exact` (lengths are exact multiples) hands the
+        // micro-panels to the kernel as fixed-size arrays.
+        for (jp, b_mp) in panel.chunks_exact(KC * NR).enumerate() {
+            for (ip, a_mp) in a_pack.chunks_exact(MR * KC).enumerate() {
                 // IR innermost: the B micro-panel stays hot in L1d/L2
                 // across it.
                 // SAFETY: offsets stay inside this block's MC×NC region
                 // (ip·MR < MC, jp·NR < NC) by construction.
-                micro_kernel(a_mp, b_mp, unsafe { c.add(ip * MR * N + jp * NR) });
+                micro_kernel(
+                    a_mp.try_into().unwrap(),
+                    b_mp.try_into().unwrap(),
+                    unsafe { c.add(ip * MR * N + jp * NR) },
+                );
             }
         }
     }

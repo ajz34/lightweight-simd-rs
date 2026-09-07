@@ -33,3 +33,18 @@ jobs:
 
       - name: cargo test
         run: cargo test ${{ matrix.flags }}
+
+  msrv:
+    # Build on the exact minimum from Cargo.toml `rust-version`: the MSRV
+    # claim is only as good as its CI leg. `+1.82.0` pins each invocation
+    # explicitly because rust-toolchain.toml would otherwise route every
+    # cargo call to the repo's pinned nightly.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@1.82.0
+
+      - name: cargo +1.82.0 test --all-features
+        run: cargo +1.82.0 test --all-features
